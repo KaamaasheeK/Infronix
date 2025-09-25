@@ -1,108 +1,114 @@
-from fastapi import FastAPI
+# from paho.mqtt import client as mqtt_client
+# import ssl
+# import logging
+# import time
+
+# # Enable debug logging
+# logging.basicConfig(level=logging.INFO)
+# print("🚀 Starting MQTT Client...")
+
+# BROKER = "a3b15814751f4c2f95b608277e11cd21.s1.eu.hivemq.cloud"
+# PORT = 8883
+# USERNAME = "Harshan_R"
+# PASSWORD = "Harshan@123"
+# TOPIC = "home/relay"
+
+# # ✅ Connection callback
+# def on_connect(client, userdata, flags, rc, properties=None):
+#     print(f"🔹 on_connect rc={rc}")
+#     if rc == 0:
+#         print("✅ Connected successfully!")
+#         client.subscribe(TOPIC)
+#     else:
+#         print(f"❌ Failed to connect, return code {rc}")
+
+# # ✅ Message callback
+# def on_message(client, userdata, msg):
+#     payload = msg.payload.decode()
+#     print(f"📩 Received '{payload}' on topic '{msg.topic}'")
+
+# # ✅ Setup client
+# client = mqtt_client.Client(client_id="publisher-subscriber", protocol=mqtt_client.MQTTv311)
+# client.username_pw_set(USERNAME, PASSWORD)
+# client.tls_set(tls_version=ssl.PROTOCOL_TLS_CLIENT)
+
+# client.on_connect = on_connect
+# client.on_message = on_message
+
+# client.connect(BROKER, PORT)
+
+# # ✅ Background network loop
+# client.loop_start()
+
+# # ✅ Publish test messages every 5 seconds
+# try:
+#     counter = 1
+#     while True:
+#         message = f"OFF"
+#         result = client.publish(TOPIC, message)
+#         status = result[0]
+#         if status == 0:
+#             print(f"📤 Sent '{message}' to topic '{TOPIC}'")
+#         else:
+#             print(f"⚠️ Failed to send message to topic {TOPIC}")
+#         counter += 1
+#         time.sleep(5)
+# except KeyboardInterrupt:
+#     print("🛑 Stopping client...")
+#     client.loop_stop()
+#     client.disconnect()
 from paho.mqtt import client as mqtt_client
 import ssl
-import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
-# from twilio.rest import Client   # Uncomment if using Twilio SMS
+import logging
 
-app = FastAPI(title="Line Monitoring Backend")
+# Enable debug logging
+logging.basicConfig(level=logging.INFO)
+print("🚀 Starting MQTT Client...")
 
-# -------------------------------
-# HiveMQ Cloud MQTT Config
-# -------------------------------
 BROKER = "a3b15814751f4c2f95b608277e11cd21.s1.eu.hivemq.cloud"
-PORT = 8883  # TLS
+PORT = 8883
 USERNAME = "Harshan_R"
-PASSWORD = "your-password"
-TOPIC_STATUS = "harshan/line/status"
-TOPIC_RELAY = "harshan/relay"
+PASSWORD = "Harshan@123"
+TOPIC = "home/relay"
 
-mqtt_client_id = "backend-service"
-mqtt_client = mqtt_client.Client(mqtt_client_id)
-mqtt_client.username_pw_set(USERNAME, PASSWORD)
-mqtt_client.tls_set(cert_reqs=ssl.CERT_REQUIRED)
-
-# -------------------------------
-# Email Config (SMTP Example)
-# -------------------------------
-SMTP_SERVER = "smtp.gmail.com"
-SMTP_PORT = 587
-EMAIL_USER = "your-email@gmail.com"
-EMAIL_PASS = "your-app-password"   # App password, not normal login
-ALERT_RECEIVER = "lineman@example.com"
-
-def send_email_alert(message: str):
-    msg = MIMEMultipart()
-    msg["From"] = EMAIL_USER
-    msg["To"] = ALERT_RECEIVER
-    msg["Subject"] = "⚡ Line Breakage Alert"
-    msg.attach(MIMEText(message, "plain"))
-
-    with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as server:
-        server.starttls()
-        server.login(EMAIL_USER, EMAIL_PASS)
-        server.sendmail(EMAIL_USER, ALERT_RECEIVER, msg.as_string())
-    print(f"📧 Alert email sent to {ALERT_RECEIVER}")
-
-# -------------------------------
-# Twilio SMS Config (Optional)
-# -------------------------------
-# TWILIO_SID = "your-twilio-sid"
-# TWILIO_AUTH = "your-twilio-auth"
-# TWILIO_PHONE = "+1234567890"
-# LINEMAN_PHONE = "+919876543210"
-#
-# def send_sms_alert(message: str):
-#     client = Client(TWILIO_SID, TWILIO_AUTH)
-#     client.messages.create(
-#         body=message,
-#         from_=TWILIO_PHONE,
-#         to=LINEMAN_PHONE
-#     )
-#     print(f"📱 SMS alert sent to {LINEMAN_PHONE}")
-
-# -------------------------------
-# MQTT Callbacks
-# -------------------------------
-def on_connect(client, userdata, flags, rc):
+# ✅ Connection callback
+def on_connect(client, userdata, flags, rc, properties=None):
+    print(f"🔹 on_connect rc={rc}")
     if rc == 0:
-        print("✅ Backend connected to HiveMQ")
-        client.subscribe(TOPIC_STATUS)
+        print("✅ Connected successfully!")
+        client.subscribe(TOPIC)
     else:
-        print("❌ MQTT Connection failed")
+        print(f"❌ Failed to connect, return code {rc}")
 
+# ✅ Message callback
 def on_message(client, userdata, msg):
     payload = msg.payload.decode()
-    print(f"📩 Message from {msg.topic}: {payload}")
+    print(f"📩 Received '{payload}' on topic '{msg.topic}'")
 
-    if msg.topic == TOPIC_STATUS and payload == "BREAKAGE":
-        # Send alert
-        alert_msg = "⚡ Line Breakage Detected! Relay switched OFF automatically."
-        send_email_alert(alert_msg)
-        # send_sms_alert(alert_msg)  # If Twilio enabled
+# ✅ Setup client
+client = mqtt_client.Client(client_id="publisher-subscriber", protocol=mqtt_client.MQTTv311)
+client.username_pw_set(USERNAME, PASSWORD)
+client.tls_set(tls_version=ssl.PROTOCOL_TLS_CLIENT)
 
-        # Trigger relay OFF
-        client.publish(TOPIC_RELAY, "OFF")
-        print("🔌 Relay OFF command sent")
+client.on_connect = on_connect
+client.on_message = on_message
 
-mqtt_client.on_connect = on_connect
-mqtt_client.on_message = on_message
+client.connect(BROKER, PORT)
+client.loop_start()
 
-# Run MQTT loop in background
-mqtt_client.connect(BROKER, PORT)
-mqtt_client.loop_start()
-
-# -------------------------------
-# FastAPI Routes
-# -------------------------------
-@app.get("/")
-def home():
-    return {"status": "Backend running, MQTT connected"}
-
-@app.post("/relay/{state}")
-def manual_relay_control(state: str):
-    if state.upper() in ["ON", "OFF"]:
-        mqtt_client.publish(TOPIC_RELAY, state.upper())
-        return {"message": f"Relay {state.upper()} command sent"}
-    return {"error": "Invalid state. Use ON or OFF"}
+# ✅ Send ON/OFF based on user input
+try:
+    while True:
+        message = input("👉 Type ON or OFF: ").strip().upper()
+        if message in ["ON", "OFF"]:
+            result = client.publish(TOPIC, message)
+            if result[0] == 0:
+                print(f"📤 Sent '{message}' to topic '{TOPIC}'")
+            else:
+                print(f"⚠️ Failed to send message to topic {TOPIC}")
+        else:
+            print("⚠️ Please type only ON or OFF")
+except KeyboardInterrupt:
+    print("🛑 Stopping client...")
+    client.loop_stop()
+    client.disconnect()
